@@ -1,0 +1,5 @@
+onnxruntime==1.23.2
+tokenizers
+numpy
+fastapi
+uvicorn

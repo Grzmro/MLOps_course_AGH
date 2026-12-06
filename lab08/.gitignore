@@ -1,0 +1,20 @@
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+
+# Evidently / NannyML outputs
+workspace/
+evidently_workspace/
+*.html
+
+# Hugging Face / sentence-transformers caches and models
+.cache/
+huggingface/
+*.pt
+*.bin
+*.safetensors
+*.onnx
+
+# Generated embeddings / artifacts
+*.npy
+*.pkl
