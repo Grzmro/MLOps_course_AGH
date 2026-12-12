@@ -7,3 +7,4 @@ mlflow.db
 mlflow-artifacts/
 mlflow-data/
 mlruns/
+screenshots/
