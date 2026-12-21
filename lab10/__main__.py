@@ -1,32 +1,55 @@
-# __main__.py
-
 import pulumi
-import pulumi_github as github
+import pulumi_aws as aws
+import pulumi_command as command
 
-config = pulumi.Config()
-github_token = config.require_secret("github_token")
-# change to "public" if you want the repository to be publicly visible
-repo_visibility = config.get("repo_visibility") or "private"
+BUCKET_NAME = "lab-bucket-grzmro-2026"
 
-provider = github.Provider("github-provider", token=github_token)
+# aws.s3.Bucket nie działa w AWS Academy (SCP blokuje GetBucketObjectLockConfiguration),
+# dlatego bucket tworzy AWS CLI uruchamiane przez Pulumi
+bucket = command.local.Command("lab-bucket",
+    create=f"aws s3 mb s3://{BUCKET_NAME} --region us-east-1",
+    delete=f"aws s3 rb s3://{BUCKET_NAME} --region us-east-1"
+)
+bucket_name = bucket.stdout.apply(lambda _: BUCKET_NAME)
+bucket_arn = pulumi.Output.format("arn:aws:s3:::{0}", bucket_name)
 
-repo = github.Repository("lab-repo",
-    name="pulumi-managed-repo",
-    description="Repository managed by Pulumi",
-    visibility=repo_visibility,
-    auto_init=True,
-    opts=pulumi.ResourceOptions(provider=provider)
+uploaded_file = aws.s3.BucketObject("hello-file",
+    bucket=bucket_name,
+    key="hello.txt",
+    content="Hello from Pulumi!",
+    content_type="text/plain"
 )
 
-branch_protection = github.BranchProtection("main-protection",
-    repository_id=repo.node_id,
-    pattern="main",
-    enforce_admins=True,
-    required_pull_request_reviews=[
-        github.BranchProtectionRequiredPullRequestReviewArgs(required_approving_review_count=1,)
-    ],
-    opts=pulumi.ResourceOptions(provider=provider, depends_on=[repo])
+website = aws.s3.BucketWebsiteConfiguration("website",
+    bucket=bucket_name,
+    index_document=aws.s3.BucketWebsiteConfigurationIndexDocumentArgs(
+        suffix="index.html"
+    )
 )
 
-pulumi.export("repo_url", repo.html_url)
-pulumi.export("branch_protection_id", branch_protection.id)
+pab = aws.s3.BucketPublicAccessBlock("public-access-block",
+    bucket=bucket_name,
+    block_public_acls=False,
+    block_public_policy=False,
+    ignore_public_acls=False,
+    restrict_public_buckets=False
+)
+
+policy_document = pulumi.Output.format('{{"Version":"2012-10-17","Statement":[{{"Effect":"Allow","Principal":"*","Action":"s3:GetObject","Resource":"{0}/*"}}]}}', bucket_arn)
+
+aws.s3.BucketPolicy("bucket-policy",
+    bucket=bucket_name,
+    policy=policy_document,
+    opts=pulumi.ResourceOptions(depends_on=[pab])
+)
+
+aws.s3.BucketObject("index-html",
+    bucket=bucket_name,
+    key="index.html",
+    content="<h1>Hello from Pulumi!</h1>",
+    content_type="text/html"
+)
+
+pulumi.export("bucket_name", bucket_name)
+pulumi.export("bucket_arn", bucket_arn)
+pulumi.export("website_url", website.website_endpoint)
