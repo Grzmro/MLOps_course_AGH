@@ -4,7 +4,7 @@ on: workflow_dispatch
 
 # given: workflow-level env vars (see "Workflow contexts" below)
 env:
- AWS_REGION: # your region (e.g. us-east-1)
+ AWS_REGION: us-east-1 # your region (e.g. us-east-1)
  ECR_REPOSITORY: sentiment-app-onnx  # must match the repository created in Exercise 1
 
 defaults:
@@ -17,14 +17,14 @@ jobs:
    runs-on: ubuntu-latest
    steps:
 
-     - name: Show run info
+     - name: working-directory: ${{ github.workspace }}
        run: |
         echo "SHA: ${{ github.sha }}"
         echo "Run ID: ${{ github.run_id }}"
 
-     - name: Show region
+     - name: working-directory: ${{ github.workspace }}
        run: echo "Deploying to ${{ env.AWS_REGION }}"
-       
+
      - name: Checkout code repo
        # given: checks out your repository code so the workflow can access it
        uses: actions/checkout@v4
